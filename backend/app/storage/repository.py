@@ -145,6 +145,7 @@ class Move:
     start: datetime | None  # None: from the beginning
     by_upload: bool
     readings: int  # readings shown under this move
+    replaced: list[str]  # loggers this move took out of the fridge
 
 
 def fridge_at(conn: sqlite3.Connection, logger_id: int, time: datetime) -> int | None:
@@ -183,6 +184,21 @@ def place_logger(
         if other != logger_id:
             record_move(conn, other, None, start, import_id)
     record_move(conn, logger_id, fridge, start, import_id)
+
+
+def _taken_out_by(conn: sqlite3.Connection, move_id: int) -> list[sqlite3.Row]:
+    """The "taken out" entries that exist only because this move replaced another logger."""
+    return conn.execute(
+        "SELECT out.id, l.number FROM assignments move"
+        " JOIN assignments out ON out.start = move.start AND out.logger_id != move.logger_id"
+        "   AND out.fridge_id IS NULL"
+        " JOIN loggers l ON l.id = out.logger_id"
+        " WHERE move.id = ? AND move.fridge_id ="
+        "   (SELECT fridge_id FROM assignments before WHERE before.logger_id = out.logger_id"
+        "     AND (before.start, before.id) < (out.start, out.id)"
+        "     ORDER BY before.start DESC, before.id DESC LIMIT 1)",
+        (move_id,),
+    ).fetchall()
 
 
 def add_move(
@@ -225,10 +241,14 @@ def edit_move(
 
 
 def delete_move(conn: sqlite3.Connection, move_id: int) -> None:
-    """Delete a move that never happened: the fridge before it covers that period."""
+    """Delete a move that never happened: the fridge before it covers that period.
+
+    A logger that the move replaced goes back into the fridge.
+    """
     with conn:
         _require_move(conn, move_id)
-        conn.execute("DELETE FROM assignments WHERE id = ?", (move_id,))
+        ids = [move_id, *(row["id"] for row in _taken_out_by(conn, move_id))]
+        conn.executemany("DELETE FROM assignments WHERE id = ?", [(i,) for i in ids])
         remove_unused_fridges(conn)
 
 
@@ -253,6 +273,7 @@ def move_history(conn: sqlite3.Connection, number: str) -> list[Move]:
             Move(
                 row["id"], row["branch"], row["fridge"], None if start == BEGINNING else start,
                 row["import_id"] is not None, count,
+                [out["number"] for out in _taken_out_by(conn, row["id"])],
             )
         )
     return moves

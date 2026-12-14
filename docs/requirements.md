@@ -53,7 +53,7 @@ The date can be in the past, for when you record the move days later.
 > Delete the move to B on 5 Sep? This means the logger stayed in **A**. 480 readings from 5-10 Sep will show under A instead of B.
 > If the logger really moved and came back, use "Move logger" instead.
 
-Only the period up to the next move changes. If it was the first move, there is no earlier fridge: the message says so, and the readings are kept but shown under no fridge until you assign one.
+Only the period up to the next move changes. If it was the first move, there is no earlier fridge: the message says so, and the readings are kept but shown under no fridge until you assign one. If the deleted move replaced another logger, that logger goes back into the fridge.
 
 **Wrong fridge or date** (it did move, but to D, or on the 6th): edit the move, with the same kind of confirmation.
 

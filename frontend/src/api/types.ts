@@ -125,6 +125,7 @@ export interface Move {
   start: string | null // null: from the beginning
   by_upload: boolean
   readings: number
+  replaced: string[] // loggers this move took out of the fridge
 }
 
 export interface MoveChange {

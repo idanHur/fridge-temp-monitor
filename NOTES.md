@@ -53,9 +53,8 @@ set up.
 ## What's not done
 - **No logins.** It listens on the laptop only unless you choose otherwise.
 - **No alerts or automatic collection.** Problems are seen only after an upload.
-- **Undoing a logger replacement takes two deletes.** When a new logger replaces an old one and that
-  turns out to be a mistake, deleting the new logger's move does not put the old one back. You also
-  delete the old logger's "Taken out of its fridge" entry.
+- **Editing a move that replaced another logger** leaves the old logger taken out. Delete the move
+  and enter it again instead: deleting puts the old logger back.
 - **Times are local, with no timezone.** A duration across the autumn clock change can be an hour
   off.
 - **Slash dates are read day first.** A US-style file would be misread or rejected.
@@ -63,10 +62,9 @@ set up.
 - A misspelt fridge name in the combined sheet creates a new fridge. The preview marks it "New".
 - Screen tests cover the components with logic, not every page.
 
-**With one more hour** I would:
-1. Make one delete undo a whole logger replacement (the two-delete problem above).
-2. Group warm periods that are only minutes apart into one line in the report. A struggling fridge
-   goes above and below the limit repeatedly, so one bad afternoon now shows as many incidents.
+**With one more hour** I would group warm periods that are only minutes apart into one line in the
+report. A struggling fridge goes above and below the limit repeatedly, so one bad afternoon now
+shows as many incidents.
 
 ## How we worked
 - We first created a clear plan, and I pushed back on it until it fit what I needed, before any

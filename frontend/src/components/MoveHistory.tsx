@@ -80,6 +80,9 @@ export default function MoveHistory({ moves, fridges, onDelete, onEdit }: {
           ) : (
             <p>There is no earlier fridge, so {count} readings will not be in any fridge until you assign one.</p>
           )}
+          {pending.move.replaced.length > 0 && (
+            <p>{pending.move.replaced.join(' and ')} goes back into {place(pending.move)}, as before this move.</p>
+          )}
           {occupant && <p className="note">{place(before!)} now has {occupant}. Check that only one logger should be there.</p>}
           <p>If the logger really moved and came back, cancel and use “Move logger” instead.</p>
         </ConfirmDialog>
