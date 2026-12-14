@@ -80,3 +80,9 @@ def test_each_loggers_own_interval_decides_what_a_gap_is():
 def test_suggests_an_interval_from_the_file_when_it_can():
     assert detect_interval([at(0), at(30), at(60), at(200)]) == minutes(30)
     assert detect_interval([at(0)]) is None
+
+
+def test_one_high_reading_from_a_slow_logger_is_not_dismissed_as_a_spike():
+    hourly = [Reading(at(60 * i), t, interval=minutes(60)) for i, t in enumerate([4.0, 9.0, 4.0])]
+
+    assert only_incident(hourly).kind == "unconfirmed"
