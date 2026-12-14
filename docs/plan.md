@@ -143,6 +143,7 @@ When you open a page, the server reads that fridge's readings and works out inci
 | `GET /api/fridges` | All fridges with status, latest temperature and the "Needs attention" list | Overview |
 | `GET /api/fridges/{id}` | One fridge: readings, incidents, gaps for a date range | Fridge page and report |
 | `GET /api/report` | The same report as data, for the report screen | Report |
+| `GET /api/report.xlsx` | The same as the CSV, as Excel with readable column widths | "Download Excel" |
 | `GET /api/report.csv` | Incidents as a file, for **all fridges** or one (`?fridge_id=`), for a date range | "Download CSV" |
 | `GET /api/loggers` | Known logger numbers with unit and interval | Upload screen |
 | `PUT /api/loggers/{id}` | Changes a logger's interval or unit | Fridge page |

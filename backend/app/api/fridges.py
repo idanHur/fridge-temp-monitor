@@ -1,4 +1,4 @@
-"""Overview, one fridge, and the inspector's CSV."""
+"""Overview, one fridge, and the inspector's report files."""
 
 import csv
 import io
@@ -7,6 +7,8 @@ from datetime import date, datetime, time, timedelta
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, Response
+from openpyxl import Workbook
+from openpyxl.styles import Font
 
 from app.api.common import attention, database
 from app.domain.incidents import Incident, find_gaps, find_incidents
@@ -121,34 +123,29 @@ def _safe(text: str) -> str:
     return f"'{text}" if text.startswith(("=", "+", "-", "@")) else text
 
 
-@router.get("/report.csv")
-def report_csv(
-    db: Database, fridge_id: int | None = None, first: From = None, to: date | None = None
-):
+def _report_table(
+    db: sqlite3.Connection, fridge_id: int | None, first: date | None, to: date | None
+) -> tuple[list[list], str]:
+    """The report as rows (header first), and a file name stating its dates."""
     settings = repo.settings(db)
     unit = settings.display_unit
 
     def shown(celsius: float) -> float:
         return round(celsius * 9 / 5 + 32 if unit == "F" else celsius, 1)
 
-    def when(value: datetime) -> str:
-        return value.strftime("%Y-%m-%d %H:%M")
-
-    out = io.StringIO()
-    writer = csv.writer(out)
-    writer.writerow([
+    table = [[
         "Branch", "Fridge", "What", "From", "To", "Minutes", "At least",
         f"Peak °{unit}", f"Limit °{unit}",
-    ])
-    for fridge in _report(db, fridge_id, first, to):
+    ]]
+    report = _report(db, fridge_id, first, to)
+    for fridge in report:
 
         def row(what, start=None, end=None, at_least=False, peak=None):
-            writer.writerow([
-                _safe(fridge["branch"]), _safe(fridge["fridge"]), what,
-                when(start) if start else "", when(end) if end else "",
-                (end - start) // timedelta(minutes=1) if start else "",
-                "yes" if at_least else "",
-                shown(peak) if peak is not None else "", shown(settings.limit),
+            table.append([
+                _safe(fridge["branch"]), _safe(fridge["fridge"]), what, start, end,
+                (end - start) // timedelta(minutes=1) if start else None,
+                "yes" if at_least else None,
+                shown(peak) if peak is not None else None, shown(settings.limit),
             ])
 
         covers = fridge["covers"]
@@ -167,9 +164,63 @@ def report_csv(
         for gap in fridge["gaps"]:
             row("No data", gap.start, gap.end)
 
+    # Dates not asked for are taken from the data.
+    covered = [f["covers"] for f in report if f["covers"]]
+    start = first or min((c["start"].date() for c in covered), default=None)
+    end = to or max((c["end"].date() for c in covered), default=None)
+    name = f"fridge-report_{start}_to_{end}" if start and end else "fridge-report_no-data"
+    return table, name
+
+
+def _attachment(filename: str) -> dict[str, str]:
+    return {"Content-Disposition": f'attachment; filename="{filename}"'}
+
+
+def _as_text(value: object) -> object:
+    return value.strftime("%Y-%m-%d %H:%M") if isinstance(value, datetime) else value
+
+
+@router.get("/report.csv")
+def report_csv(
+    db: Database, fridge_id: int | None = None, first: From = None, to: date | None = None
+):
+    table, name = _report_table(db, fridge_id, first, to)
+    out = io.StringIO()
+    csv.writer(out).writerows([_as_text(value) for value in row] for row in table)
     # The byte order mark lets Excel read Hebrew names.
     return Response(
         out.getvalue().encode("utf-8-sig"),
         media_type="text/csv",
-        headers={"Content-Disposition": 'attachment; filename="fridge-report.csv"'},
+        headers=_attachment(f"{name}.csv"),
+    )
+
+
+@router.get("/report.xlsx")
+def report_excel(
+    db: Database, fridge_id: int | None = None, first: From = None, to: date | None = None
+):
+    """The same rows as the CSV, but a format that can keep column widths."""
+    table, name = _report_table(db, fridge_id, first, to)
+    book = Workbook()
+    sheet = book.active
+    sheet.title = "Fridge report"
+    for row in table:
+        sheet.append(row)
+    for cells in sheet.iter_cols():
+        for cell in cells:
+            if isinstance(cell.value, datetime):
+                cell.number_format = "yyyy-mm-dd hh:mm"
+        longest = max(len(str(_as_text(cell.value) or "")) for cell in cells)
+        # Room to spare: a date shown in a too narrow column turns into ####.
+        sheet.column_dimensions[cells[0].column_letter].width = longest + 4
+    for cell in sheet[1]:
+        cell.font = Font(bold=True)
+    sheet.freeze_panes = "A2"
+    sheet.auto_filter.ref = sheet.dimensions
+    out = io.BytesIO()
+    book.save(out)
+    return Response(
+        out.getvalue(),
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers=_attachment(f"{name}.xlsx"),
     )

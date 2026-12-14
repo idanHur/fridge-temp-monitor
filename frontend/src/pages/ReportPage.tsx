@@ -56,6 +56,7 @@ export default function ReportPage() {
         <label htmlFor="to">To date</label>
         <input id="to" type="date" value={to} onChange={(e) => set('to', e.target.value)} />
         <button type="button" onClick={() => window.print()}>Print or save as PDF</button>
+        <a className="download" href={`/api/report.xlsx?${query}`}>Download Excel</a>
         <a className="download" href={`/api/report.csv?${query}`}>Download CSV</a>
       </div>
 

@@ -5,7 +5,7 @@
 2. **Preview before saving**: detected columns, unit, date range, rows rejected and why.
 3. **Overview** with a "Needs attention" panel, then all fridges, worst first.
 4. **Fridge page**: chart with the limit line, incidents, data gaps.
-5. **Inspector report**: one fridge or all fridges + date range gives every period above the limit (start, end, duration, peak), plus gaps and the limit used. Printable, and CSV download.
+5. **Inspector report**: one fridge or all fridges + date range gives every period above the limit (start, end, duration, peak), plus gaps and the limit used. Printable, and Excel or CSV download, named with its dates.
 6. **Move a logger** to another fridge, with a move history where any move can be edited or deleted.
 7. **Upload history**: what was uploaded, when, for which logger, branch and fridge; a wrong upload can be deleted.
 8. **Settings**: temperature limit, and display in °C or °F.
