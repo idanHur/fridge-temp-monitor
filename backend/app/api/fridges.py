@@ -134,17 +134,17 @@ def _report_table(
         return round(celsius * 9 / 5 + 32 if unit == "F" else celsius, 1)
 
     table = [[
-        "Branch", "Fridge", "What", "From", "To", "Minutes", "At least",
+        "Branch", "Fridge", "What", "From", "To", "Minutes", "Could be longer?",
         f"Peak °{unit}", f"Limit °{unit}",
     ]]
     report = _report(db, fridge_id, first, to)
     for fridge in report:
 
-        def row(what, start=None, end=None, at_least=False, peak=None):
+        def row(what, start=None, end=None, longer=None, peak=None):
             table.append([
                 _safe(fridge["branch"]), _safe(fridge["fridge"]), what, start, end,
                 (end - start) // timedelta(minutes=1) if start else None,
-                "yes" if at_least else None,
+                None if longer is None else "Yes" if longer else "No",
                 shown(peak) if peak is not None else None, shown(settings.limit),
             ])
 

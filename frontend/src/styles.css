@@ -249,5 +249,10 @@ dialog:modal { overscroll-behavior: contain; }
 @media print {
   :root, body { background: white; padding: 0; }
   .appbar, nav, .controls { display: none; }
-  .report-fridge { break-inside: avoid; box-shadow: none; padding: 0; max-width: none; }
+  main { padding: 0; }
+  /* A fridge may run over a page break; only a single incident stays in one piece. */
+  .report-fridge { box-shadow: none; border-radius: 0; padding: 0; max-width: none; }
+  .report-fridge h3 { break-after: avoid; }
+  .cards { display: block; }
+  .card.incident { break-inside: avoid; box-shadow: none; border: 1px solid var(--line); margin-block-end: 0.4rem; }
 }
