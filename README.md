@@ -23,7 +23,7 @@ Open **http://127.0.0.1:8000**. The sample files to upload are in [samples/](sam
 - **Time zone:** the container runs on Israel time, like the branches.
 - **Port 8000 busy:** set `PORT`, for example `PORT=8080 docker compose up` (PowerShell:
   `$env:PORT=8080; docker compose up`).
-- **From a phone:** set `BIND=0.0.0.0` the same way. Read the warning below first.
+- **From a phone:** see [Use it from a phone](#use-it-from-a-phone).
 
 ## Run it without Docker
 
@@ -85,11 +85,29 @@ The data is dated September 2026, so the app also says how old the newest data i
 
 ## Use it from a phone
 
-With the phone on the same Wi-Fi as the laptop, start the server with `--host 0.0.0.0` and open
-`http://<the laptop's IP address>:8000` on the phone.
+The phone and the laptop must be on the **same Wi-Fi**. There is **no login**, so anyone on that
+network can see and change the data. Only do this on a network you trust.
 
-There is **no login**, so anyone on that network can see and change the data. Only do this on a
-network you trust.
+1. Start the app so that other devices can reach it.
+
+   With Docker, in the project folder:
+
+   ```powershell
+   $env:BIND="0.0.0.0"; docker compose up --build   # Windows (PowerShell)
+   ```
+
+   ```bash
+   BIND=0.0.0.0 docker compose up --build           # macOS or Linux
+   ```
+
+   Without Docker, add `--host 0.0.0.0` to the `uvicorn` command above.
+
+2. Find the laptop's IP address: `ipconfig` on Windows ("IPv4 Address" of the Wi-Fi adapter), or
+   the network settings on macOS and Linux.
+3. On the phone, open `http://<that address>:8000`.
+
+If the page does not load, the laptop's firewall is probably blocking it. On Windows, allow access
+when asked, or set your home Wi-Fi to "Private".
 
 ## Tests
 

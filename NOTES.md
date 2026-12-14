@@ -23,8 +23,10 @@ The full rules are in [docs/requirements.md](docs/requirements.md). The ones tha
 - **Fahrenheit is suggested, then confirmed once per logger.** After that a hot fridge is never
   mistaken for Fahrenheit.
 - **The app never guesses where a logger is** or that a new number is an old logger renamed. You say.
-- **"It really moved back" and "that move was a mistake" are different actions,** because they put
-  the same readings in different fridges.
+- **Moving a logger and undoing a wrong entry are two separate buttons.** Say a logger was recorded
+  as moved from fridge A to fridge B. If it really went back to A, use "Move logger": the readings
+  from the time it spent in B stay with B. If it never went to B, delete that move: those readings
+  go back to A.
 - **Nothing is saved before a preview,** and a wrong upload can be deleted.
 
 **Also added:** configurable limit (with confirmation) and °C/°F display; one "Needs attention" card
@@ -44,7 +46,6 @@ set up.
   so the column names and layouts we support are guesses.
 - What limit and duration does the inspector treat as a violation? Do some fridges need their own
   limit?
-- When exactly was TL-0417 moved, and what monitors the Tel Aviv walk-in now?
 - Should short incidents that are close together count as one? A warming fridge swings around the
   limit, and today each swing is listed.
 - Who else should see this, and does it need logins?
@@ -52,8 +53,9 @@ set up.
 ## What's not done
 - **No logins.** It listens on the laptop only unless you choose otherwise.
 - **No alerts or automatic collection.** Problems are seen only after an upload.
-- **Deleting a move that replaced another logger** doesn't put the old logger back by itself; you
-  also delete its "Taken out of its fridge" entry.
+- **Undoing a logger replacement takes two deletes.** When a new logger replaces an old one and that
+  turns out to be a mistake, deleting the new logger's move does not put the old one back. You also
+  delete the old logger's "Taken out of its fridge" entry.
 - **Times are local, with no timezone.** A duration across the autumn clock change can be an hour
   off.
 - **Slash dates are read day first.** A US-style file would be misread or rejected.
@@ -61,8 +63,10 @@ set up.
 - A misspelt fridge name in the combined sheet creates a new fridge. The preview marks it "New".
 - Screen tests cover the components with logic, not every page.
 
-**With one more hour:** put the replaced logger back when a move is deleted, then join incidents
-that are only a short time apart in the report.
+**With one more hour** I would:
+1. Make one delete undo a whole logger replacement (the two-delete problem above).
+2. Group warm periods that are only minutes apart into one line in the report. A struggling fridge
+   goes above and below the limit repeatedly, so one bad afternoon now shows as many incidents.
 
 ## How we worked
 - We first created a clear plan, and I pushed back on it until it fit what I needed, before any
