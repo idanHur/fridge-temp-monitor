@@ -3,7 +3,7 @@
 **Must have**
 1. **Upload** one or many CSV/XLSX files, in two shapes: a logger file (time + temperature only), or Summer's combined sheet (Logger, Branch, Fridge, Time, Temp).
 2. **Preview before saving**: detected columns, unit, date range, rows rejected and why.
-3. **Overview** with a "Needs attention" panel, then all fridges, worst first.
+3. **Overview** with a "Needs attention" panel, then all fridges, worst first. Search by branch, fridge or logger number, and filter by branch or type (the fridge name without its number).
 4. **Fridge page**: chart with the limit line, incidents, data gaps.
 5. **Inspector report**: one fridge or all fridges + date range gives every period above the limit (start, end, duration, peak), plus gaps and the limit used. Printable, and Excel or CSV download, named with its dates.
 6. **Move a logger** to another fridge, with a move history where any move can be edited or deleted.

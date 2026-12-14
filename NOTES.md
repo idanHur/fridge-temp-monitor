@@ -29,7 +29,7 @@ The full rules are in [docs/requirements.md](docs/requirements.md). The ones tha
   go back to A.
 - **Nothing is saved before a preview,** and a wrong upload can be deleted.
 
-**Also added:** configurable limit (with confirmation) and °C/°F display; one "Needs attention" card
+**Also added:** search and branch/type filters on the first screen; configurable limit (with confirmation) and °C/°F display; one "Needs attention" card
 per fridge; a note when nobody has uploaded for over a week; a printable, Excel and CSV report that
 states the limit used.
 
