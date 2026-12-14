@@ -24,6 +24,8 @@ See `docs/requirements.md`. _Summary to be written at the end._
   all fridges have loggers?
 - What limit and duration does the inspector actually treat as a violation? Do some fridges need
   their own limit?
+- Can you send one raw, untouched file from each kind of logger? We only saw rows pasted into Excel,
+  so the column names and file layouts we support are guesses.
 - When exactly was TL-0417 moved, and what now monitors the walk-in?
 - Who else should see this, and does it need logins?
 
