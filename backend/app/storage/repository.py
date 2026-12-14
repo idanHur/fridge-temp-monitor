@@ -271,13 +271,22 @@ def fridge_readings(conn: sqlite3.Connection, fridge: int) -> list[Reading]:
     readings = []
     for logger in loggers:
         interval = timedelta(minutes=logger["interval_minutes"])
-        rows = conn.execute(
-            "SELECT time, celsius FROM readings WHERE logger_id = ?", (logger["id"],)
-        )
-        for row in rows.fetchall():
-            time = from_db(row["time"])
-            if fridge_at(conn, logger["id"], time) == fridge:
-                readings.append(Reading(time, row["celsius"], interval=interval))
+        moves = conn.execute(
+            "SELECT fridge_id, start FROM assignments WHERE logger_id = ? ORDER BY start, id",
+            (logger["id"],),
+        ).fetchall()
+        # One query per stay in this fridge, not one per reading.
+        for move, following in zip(moves, [*moves[1:], None]):
+            if move["fridge_id"] != fridge:
+                continue
+            rows = conn.execute(
+                "SELECT time, celsius FROM readings"
+                " WHERE logger_id = ? AND time >= ? AND time < ?",
+                (logger["id"], move["start"], following["start"] if following else "9999"),
+            )
+            readings += [
+                Reading(from_db(row["time"]), row["celsius"], interval=interval) for row in rows
+            ]
     return clean_readings(readings)
 
 
