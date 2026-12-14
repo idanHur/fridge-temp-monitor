@@ -69,6 +69,8 @@ Each upload records the file name, time, and for every logger in it: branch, fri
 
 ### Settings
 - **Temperature limit:** default **5.0 °C**, one limit for all fridges. A reading must be **above** the limit to count. Changing it asks for confirmation first ("Change from 5.0 to 4.0 °C? Past incidents will be recalculated"). Every report prints the limit used. Per-fridge limits are not in scope.
+- **Default reading interval:** 15 minutes, used for new loggers.
+- **Each logger's interval:** shown when a logger is set up for the first time (pre-filled from its file if possible, otherwise the default) and can be changed later. Changing it recalculates gaps.
 - **Show temperatures in °C or °F:** default °C. It only changes what you see (pages, chart, report, CSV, and the unit you type the limit in). The database always stores °C.
 
 The display unit is separate from the logger's unit: the logger's unit says how to **read its file**.
@@ -96,7 +98,7 @@ After each upload the app shows what that file revealed. No email or SMS alerts.
 | One high reading, normal before and after | Labelled **"Brief spike, possibly a door opening"**. Listed in the report, no alarm |
 | Two or more high readings in a row | Incident. Duration runs to the first reading back at or below the limit; if the data ends first, "at least X" |
 | One high reading with nothing after it | "Unconfirmed", shown as a warning |
-| Gap | More than 2× the logger's usual interval. Shown as "unknown", never assumed fine. We don't guess the cause |
+| Gap | More than 2× the logger's interval (set per logger). Shown as "unknown", never assumed fine. We don't guess the cause |
 | Slowly warming | Median of the last 24 h at least 1 °C above the median of the 3 days before (needs that history) |
 | Stale logger | Last reading more than 2 days behind the newest upload |
 
@@ -125,12 +127,12 @@ When you open a page, the server reads that fridge's readings and works out inci
 | Table | Holds |
 |---|---|
 | `branches`, `fridges` | Names; a fridge belongs to a branch |
-| `loggers` | Logger number and unit |
+| `loggers` | Logger number, unit and reading interval |
 | `assignments` | Move history: which logger is in which fridge, from what time, made by hand or by which upload |
 | `readings` | Logger, time, original text, value in °C, which upload |
 | `imports` | File name, upload time, file fingerprint (to spot the same file twice) |
 | `import_items` | Per logger in an upload: branch, fridge, date range, row count |
-| `settings` | Temperature limit, display unit |
+| `settings` | Temperature limit, display unit, default interval |
 
 ### API
 
@@ -141,6 +143,7 @@ When you open a page, the server reads that fridge's readings and works out inci
 | `GET /api/fridges` | All fridges with status, latest temperature and the "Needs attention" list | Overview |
 | `GET /api/fridges/{id}` | One fridge: readings, incidents, gaps for a date range | Fridge page and report |
 | `GET /api/report.csv` | Incidents as a file, for **all fridges** or one (`?fridge_id=`), for a date range | "Download CSV" |
+| `PUT /api/loggers/{id}` | Changes a logger's interval or unit | Fridge page |
 | `GET /api/loggers/{id}/moves` | The logger's move history | Move history |
 | `POST /api/loggers/{id}/moves` | "This logger is in fridge X since time T" | "Move logger" |
 | `PUT /api/moves/{id}` | Corrects a move's fridge or time | Move history |

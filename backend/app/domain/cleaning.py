@@ -2,13 +2,15 @@
 
 import statistics
 from collections.abc import Iterable
-from dataclasses import dataclass
-from datetime import datetime
+from dataclasses import dataclass, replace
+from datetime import datetime, timedelta
 
 from app.domain.parsing import ParsedFile
 
 # A working fridge never averages 32 °C, but 32-45 °F is exactly fridge range.
 FAHRENHEIT_FROM = 32.0
+# Starting value for the setting; each logger then has its own interval.
+DEFAULT_INTERVAL = timedelta(minutes=15)
 
 
 @dataclass(frozen=True)
@@ -16,6 +18,7 @@ class Reading:
     time: datetime
     celsius: float | None  # None: the logger failed to read
     conflict: bool = False  # two different values were reported for this time
+    interval: timedelta = DEFAULT_INTERVAL  # how often its logger records
 
 
 def name_key(name: str) -> str:
@@ -68,5 +71,5 @@ def clean_readings(readings: Iterable[Reading]) -> list[Reading]:
             by_time[reading.time] = reading
         elif reading.celsius is not None and reading.celsius != kept.celsius:
             warmer = max(kept.celsius, reading.celsius)
-            by_time[reading.time] = Reading(reading.time, warmer, conflict=True)
+            by_time[reading.time] = replace(kept, celsius=warmer, conflict=True)
     return [by_time[time] for time in sorted(by_time)]

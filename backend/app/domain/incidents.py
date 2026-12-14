@@ -9,8 +9,6 @@ from datetime import datetime, timedelta
 
 from app.domain.cleaning import Reading
 
-DEFAULT_INTERVAL = timedelta(minutes=15)
-
 
 @dataclass(frozen=True)
 class Gap:
@@ -33,22 +31,28 @@ class Incident:
         return self.end - self.start
 
 
-def usual_interval(readings: list[Reading]) -> timedelta:
-    """The most common step between readings; the shortest one if there is a tie."""
-    steps = Counter(b.time - a.time for a, b in zip(readings, readings[1:]))
+def detect_interval(times: list[datetime]) -> timedelta | None:
+    """Suggest a new logger's interval: the most common step between its times.
+
+    The shortest wins a tie. None if there are too few times to tell.
+    """
+    steps = Counter(b - a for a, b in zip(times, times[1:]))
     if not steps:
-        return DEFAULT_INTERVAL
+        return None
     return min(steps, key=lambda step: (-steps[step], step))
 
 
 def find_gaps(readings: list[Reading]) -> list[Gap]:
-    """Stretches longer than twice the usual interval without a temperature.
+    """Stretches longer than twice the logger's interval without a temperature.
 
     Failed readings (ERR) count as missing.
     """
-    longest_ok = 2 * usual_interval(readings)
-    times = [r.time for r in readings if r.celsius is not None]
-    return [Gap(a, b) for a, b in zip(times, times[1:]) if b - a > longest_ok]
+    valid = [r for r in readings if r.celsius is not None]
+    return [
+        Gap(a.time, b.time)
+        for a, b in zip(valid, valid[1:])
+        if b.time - a.time > 2 * max(a.interval, b.interval)
+    ]
 
 
 def find_incidents(readings: list[Reading], limit: float) -> list[Incident]:

@@ -18,3 +18,6 @@ The first plan was pushed back on in several rounds until it fit what was needed
 - **Too many tests.** After step 2 there were 77 tests, mostly one test run over many input
   variations. I rejected that. They were cut to one test per distinct behaviour (see the commit
   `test: keep one test per behaviour`), and later steps follow the same rule.
+- **Interval guessed silently.** The code worked out each logger's reading interval from the data,
+  with a fixed 15 minute fallback the user could not see or change. I asked for a default in the
+  settings and a visible, editable interval per logger.
