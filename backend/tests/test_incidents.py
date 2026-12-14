@@ -1,7 +1,7 @@
 from datetime import datetime, timedelta
 
 from app.domain.cleaning import Reading
-from app.domain.incidents import find_gaps, find_incidents
+from app.domain.incidents import detect_interval, find_gaps, find_incidents
 
 
 def minutes(n: int) -> timedelta:
@@ -69,3 +69,14 @@ def test_recovery_hidden_by_a_gap_is_at_least_up_to_the_last_high_reading():
 
     found = only_incident(readings)
     assert (found.end, found.at_least, found.open) == (at(30), True, False)
+
+
+def test_each_loggers_own_interval_decides_what_a_gap_is():
+    hourly = [Reading(at(60 * i), 4.0, interval=minutes(60)) for i in range(3)]
+
+    assert find_gaps(hourly) == []
+
+
+def test_suggests_an_interval_from_the_file_when_it_can():
+    assert detect_interval([at(0), at(30), at(60), at(200)]) == minutes(30)
+    assert detect_interval([at(0)]) is None
