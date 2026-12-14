@@ -64,6 +64,11 @@ nav a {
 }
 nav a[aria-current='page'] { color: var(--accent); box-shadow: inset 0 3px 0 var(--accent); }
 
+/* --- finding a fridge --- */
+.filters { display: grid; grid-template-columns: 1fr 1fr; gap: 0 0.5rem; margin-block-end: 0.25rem; }
+.filters input, .filters button { grid-column: 1 / -1; }
+.filters button { margin-block: 0 0.5rem; }
+
 /* --- status summary --- */
 .summary { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; }
 .summary .tile {
@@ -241,6 +246,8 @@ dialog:modal { overscroll-behavior: contain; }
   nav a { flex-direction: row; gap: 0.5rem; min-height: 2.9rem; padding-inline: 0.9rem; border-radius: 0.6rem; color: rgb(255 255 255 / 80%); font-size: 0.9rem; }
   nav a[aria-current='page'] { color: white; background: rgb(255 255 255 / 16%); box-shadow: none; }
   .summary { max-width: 40rem; }
+  .filters { grid-template-columns: 2fr 1fr 1fr auto; max-width: 52rem; }
+  .filters input, .filters button { grid-column: auto; }
   .columns { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 1.5rem; align-items: start; }
   .columns > section:only-child { grid-column: 1 / -1; }
   .grid { grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); }
