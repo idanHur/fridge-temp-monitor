@@ -1,5 +1,8 @@
+import io
+
 import pytest
 from fastapi.testclient import TestClient
+from openpyxl import load_workbook
 
 from app.main import create_app
 from tests.test_parsing import SAMPLE
@@ -120,3 +123,25 @@ def test_report_data_for_all_fridges_or_one(client):
     assert cream["incidents"][0]["duration_minutes"] == 30
     one = client.get(f"/api/report?fridge_id={cream['id']}").json()
     assert [f["fridge"] for f in one["fridges"]] == ["Cream cakes"]
+
+
+def test_excel_report_columns_are_wide_enough_to_read(client):
+    upload(client, SAMPLE.read_bytes(), SAMPLE.name)
+
+    sheet = load_workbook(io.BytesIO(client.get("/api/report.xlsx").content)).active
+
+    for column in sheet.iter_cols():
+        longest = max(len(str(cell.value or "")) for cell in column)
+        assert sheet.column_dimensions[column[0].column_letter].width > longest
+
+
+def test_report_file_names_carry_the_dates(client):
+    upload(client, **CHOICES)
+
+    def name(url):
+        return client.get(url).headers["content-disposition"]
+
+    assert "fridge-report_2026-09-14_to_2026-09-14.xlsx" in name("/api/report.xlsx")
+    assert "fridge-report_2026-09-01_to_2026-09-30.csv" in name(
+        "/api/report.csv?from=2026-09-01&to=2026-09-30"
+    )
