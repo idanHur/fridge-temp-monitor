@@ -193,6 +193,16 @@ def add_move(
         place_logger(conn, logger["id"], fridge_id(conn, branch, fridge), start)
 
 
+def remove_unused_fridges(conn: sqlite3.Connection) -> None:
+    """Drop fridges that no move or upload refers to, such as a mistyped one."""
+    conn.execute(
+        "DELETE FROM fridges WHERE id NOT IN"
+        " (SELECT fridge_id FROM assignments WHERE fridge_id IS NOT NULL)"
+        " AND id NOT IN (SELECT fridge_id FROM import_items WHERE fridge_id IS NOT NULL)"
+    )
+    conn.execute("DELETE FROM branches WHERE id NOT IN (SELECT branch_id FROM fridges)")
+
+
 def _require_move(conn: sqlite3.Connection, move_id: int) -> None:
     if not conn.execute("SELECT 1 FROM assignments WHERE id = ?", (move_id,)).fetchone():
         raise NotFound("Unknown move")
@@ -211,6 +221,7 @@ def edit_move(
             )
         if start is not None:
             conn.execute("UPDATE assignments SET start = ? WHERE id = ?", (to_db(start), move_id))
+        remove_unused_fridges(conn)
 
 
 def delete_move(conn: sqlite3.Connection, move_id: int) -> None:
@@ -218,6 +229,7 @@ def delete_move(conn: sqlite3.Connection, move_id: int) -> None:
     with conn:
         _require_move(conn, move_id)
         conn.execute("DELETE FROM assignments WHERE id = ?", (move_id,))
+        remove_unused_fridges(conn)
 
 
 def move_history(conn: sqlite3.Connection, number: str) -> list[Move]:

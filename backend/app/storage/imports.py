@@ -297,9 +297,4 @@ def delete_import(conn: sqlite3.Connection, import_id: int) -> None:
             "DELETE FROM loggers WHERE id NOT IN (SELECT logger_id FROM readings)"
             " AND id NOT IN (SELECT logger_id FROM assignments)"
         )
-        conn.execute(
-            "DELETE FROM fridges WHERE id NOT IN"
-            " (SELECT fridge_id FROM assignments WHERE fridge_id IS NOT NULL)"
-            " AND id NOT IN (SELECT fridge_id FROM import_items WHERE fridge_id IS NOT NULL)"
-        )
-        conn.execute("DELETE FROM branches WHERE id NOT IN (SELECT branch_id FROM fridges)")
+        repo.remove_unused_fridges(conn)

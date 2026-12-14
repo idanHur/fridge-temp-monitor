@@ -28,3 +28,6 @@ The first plan was pushed back on in several rounds until it fit what was needed
 - **One card per issue.** The first overview listed every issue as its own card, so a fridge showed
   up two or three times. Changed to one expandable card per fridge (`test: one attention card per
   fridge`).
+- **Leftover fridges.** Deleting a mistaken logger move kept the fridge that the move had created,
+  so a typo would stay in the list as "No logger". Unit tests passed; it showed up in a real run of
+  the app. Fixed test first (`test: deleting a mistaken move removes the fridge it created`).
