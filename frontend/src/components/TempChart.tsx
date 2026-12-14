@@ -1,4 +1,4 @@
-import { CartesianGrid, Line, LineChart, ReferenceArea, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { Area, AreaChart, CartesianGrid, ReferenceArea, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import type { Reading, Span, Unit } from '../api/types'
 import { temperature, when } from '../format'
 import { chartPoints, timeValue } from '../history'
@@ -21,8 +21,14 @@ export default function TempChart({ readings, gaps, limit, unit }: {
         Temperature (°{unit}). Dashed red line: limit {temperature(limit, unit)}. Grey: no data.
       </figcaption>
       <ResponsiveContainer width="100%" height={240}>
-        <LineChart data={points} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
-          <CartesianGrid stroke="#e4e7eb" vertical={false} />
+        <AreaChart data={points} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
+          <defs>
+            <linearGradient id="temp-fill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#2a78d6" stopOpacity={0.25} />
+              <stop offset="100%" stopColor="#2a78d6" stopOpacity={0} />
+            </linearGradient>
+          </defs>
+          <CartesianGrid stroke="#eef0f3" vertical={false} />
           <XAxis dataKey="t" type="number" scale="time" domain={['dataMin', 'dataMax']}
             tickFormatter={(t: number) => asText(t).slice(0, 5)} minTickGap={32} />
           <YAxis width={36} domain={['auto', 'auto']} allowDecimals={false} />
@@ -34,9 +40,9 @@ export default function TempChart({ readings, gaps, limit, unit }: {
             labelFormatter={(t) => asText(Number(t))}
             formatter={(value) => [`${Number(value).toFixed(1)} °${unit}`, 'Temperature']}
           />
-          <Line dataKey="value" stroke="#2a78d6" strokeWidth={2} dot={points.length <= 60}
+          <Area dataKey="value" stroke="#2a78d6" strokeWidth={2} fill="url(#temp-fill)" dot={points.length <= 60}
             connectNulls={false} isAnimationActive={false} />
-        </LineChart>
+        </AreaChart>
       </ResponsiveContainer>
     </figure>
   )

@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react'
 import { BrowserRouter, NavLink, Route, Routes } from 'react-router'
 import HistoryPage from './pages/HistoryPage'
 import LoggerPage from './pages/LoggerPage'
+import Icon from './components/Icon'
 import OverviewPage from './pages/OverviewPage'
 import ReportPage from './pages/ReportPage'
 import SettingsPage from './pages/SettingsPage'
@@ -14,13 +15,19 @@ const FridgePage = lazy(() => import('./pages/FridgePage'))
 export default function App() {
   return (
     <BrowserRouter>
-      <header>
-        <h1>Fridge monitor</h1>
-        <nav>
-          <NavLink to="/" end>Fridges</NavLink>
-          <NavLink to="/upload">Upload</NavLink>
-          <NavLink to="/report">Report</NavLink>
-          <NavLink to="/settings">Settings</NavLink>
+      <header className="appbar">
+        <div className="brand">
+          <span className="logo"><Icon name="logo" /></span>
+          <div>
+            <h1>Fridge monitor</h1>
+            <p>Squanchy Bakery</p>
+          </div>
+        </div>
+        <nav aria-label="Main">
+          <NavLink to="/" end><Icon name="home" />Fridges</NavLink>
+          <NavLink to="/upload"><Icon name="upload" />Upload</NavLink>
+          <NavLink to="/report"><Icon name="report" />Report</NavLink>
+          <NavLink to="/settings"><Icon name="settings" />Settings</NavLink>
         </nav>
       </header>
       <main>

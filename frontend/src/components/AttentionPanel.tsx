@@ -39,17 +39,17 @@ export default function AttentionPanel({ items, unit }: { items: AttentionItem[]
           return (
             <li key={key}>
               {worst.fridge_id === null && worst.logger ? (
-                <Link className="card" to={`/loggers/${encodeURIComponent(worst.logger)}`}>
+                <Link className={`card accent ${level(worst)}`} to={`/loggers/${encodeURIComponent(worst.logger)}`}>
                   <Badge item={worst} />
                   <span>{issueText(worst, unit)}</span>
                 </Link>
               ) : worst.fridge_id === null ? (
-                <div className="card">
+                <div className={`card accent ${level(worst)}`}>
                   <Badge item={worst} />
                   <span>{issueText(worst, unit)}</span>
                 </div>
               ) : (
-                <details className="expand">
+                <details className={`expand ${level(worst)}`}>
                   <summary className="card">
                     <Badge item={worst} />
                     <strong>{worst.branch}, {worst.fridge}</strong>

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { getLoggers, getOverview, importFile, previewFile } from '../api/client'
 import type { ImportChoices, ImportResult, Preview, Unit } from '../api/types'
+import Icon from '../components/Icon'
 import PreviewForm, { type KnownFridge } from '../components/PreviewForm'
 import { issueText, when } from '../format'
 
@@ -91,16 +92,21 @@ export default function UploadPage() {
 
   return (
     <>
-      <p><Link to="/history">Past uploads (delete a wrong one)</Link></p>
-      <label htmlFor="files">Logger files or the combined sheet (CSV or Excel)</label>
-      <input
+      <h2>Upload</h2>
+      <div className="dropzone">
+        <Icon name="upload" />
+        <label htmlFor="files">Choose files or drop them here</label>
+        <span className="muted">Logger files or the combined sheet, CSV or Excel</span>
+        <input
         id="files" type="file" multiple accept=".csv,.txt,.xlsx,.xlsm,text/csv"
         onChange={(e) => {
           const picked = Array.from(e.target.files ?? [], (file, i) => ({ id: Date.now() + i, file }))
           setFiles((old) => [...old, ...picked])
           e.target.value = ''
         }}
-      />
+        />
+      </div>
+      <p><Link to="/history">Past uploads (delete a wrong one)</Link></p>
       {files.map(({ id, file }) => (
         <FileCard key={id} file={file} known={known} onImported={() => setImported((n) => n + 1)} />
       ))}

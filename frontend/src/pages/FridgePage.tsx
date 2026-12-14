@@ -2,10 +2,11 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { getFridge } from '../api/client'
 import type { FridgeDetail } from '../api/types'
+import Icon from '../components/Icon'
 import IncidentList from '../components/IncidentList'
 import LoggerSection from '../components/LoggerSection'
 import TempChart from '../components/TempChart'
-import { issueText, LEVEL_LABEL, when } from '../format'
+import { issueText, LEVEL_LABEL, temperature, when } from '../format'
 import { lastDays } from '../history'
 
 export default function FridgePage() {
@@ -27,25 +28,32 @@ export default function FridgePage() {
   const recent = <T extends { start: string; end: string }>(items: T[]) =>
     last ? lastDays(items, last, days) : items
   const gaps = recent(data.gaps)
+  const latest = data.readings.findLast((r) => r.celsius !== null)?.celsius ?? undefined
   const readings = recent(data.readings.map((r) => ({ ...r, start: r.time, end: r.time })))
 
   return (
     <>
-      <h2>{data.branch}, {data.fridge}</h2>
-      <p>
-        <span className={`badge ${data.level}`}>{LEVEL_LABEL[data.level]}</span>{' '}
-        {data.logger ?? 'No logger'}{last && `, last reading ${when(last)}`}
-      </p>
-      {data.issues.length > 0 && (
-        <ul>{data.issues.map((issue, i) => <li key={i}>{issueText(issue, unit)}</li>)}</ul>
-      )}
+      <Link className="back" to="/"><Icon name="back" />All fridges</Link>
+      <section className={`hero ${data.level}`}>
+        <span className="branch">{data.branch}</span>
+        <span className={`badge ${data.level}`}>{LEVEL_LABEL[data.level]}</span>
+        <h2>{data.fridge}</h2>
+        <p className="big">{latest === undefined ? '–' : temperature(latest, unit)}</p>
+        <p className="muted">{data.logger ?? 'No logger'}{last && `, last reading ${when(last)}`}</p>
+        {data.issues.length > 0 && (
+          <ul>{data.issues.map((issue, i) => <li key={i}>{issueText(issue, unit)}</li>)}</ul>
+        )}
+      </section>
 
-      <label htmlFor="days">Show</label>
-      <select id="days" value={days} onChange={(e) => setDays(Number(e.target.value))}>
-        <option value={7}>Last 7 days of data</option>
-        <option value={30}>Last 30 days of data</option>
-        <option value={0}>Everything</option>
-      </select>
+      <fieldset className="segmented">
+        <legend>Show</legend>
+        {[[7, '7 days'], [30, '30 days'], [0, 'All']].map(([value, text]) => (
+          <label key={value}>
+            <input type="radio" name="days" checked={days === value} onChange={() => setDays(Number(value))} />
+            <span>{text}</span>
+          </label>
+        ))}
+      </fieldset>
 
       <TempChart readings={readings} gaps={gaps} limit={data.settings.limit} unit={unit} />
 
