@@ -9,6 +9,9 @@ from datetime import datetime, timedelta
 
 from app.domain.cleaning import Reading
 
+# With a longer interval, "one high reading" could be an hour or more of warmth.
+LONGEST_SPIKE_INTERVAL = timedelta(minutes=30)
+
 
 @dataclass(frozen=True)
 class Gap:
@@ -86,7 +89,8 @@ def _describe(
     if first < last:
         kind = "incident"
     else:
-        kind = "spike" if recovered else "unconfirmed"
+        brief = recovered and valid[first].interval <= LONGEST_SPIKE_INTERVAL
+        kind = "spike" if brief else "unconfirmed"
 
     return Incident(
         kind=kind,

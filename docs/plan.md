@@ -82,7 +82,7 @@ The overview opens with a **Needs attention** panel. Each line is tappable and l
 - fridges slowly warming;
 - loggers that stopped reporting ("TL-0231, Haifa Dairy: nothing since 14/09 06:30");
 - fridges with no logger;
-- "newest data is N days old", so silence is visible when nobody uploads.
+- "newest data is N days old" (after 7 days, a missed weekly upload), so silence is visible when nobody uploads.
 
 After each upload the app shows what that file revealed. No email or SMS alerts.
 
@@ -95,7 +95,7 @@ After each upload the app shows what that file revealed. No email or SMS alerts.
 | `ERR` / unreadable | Kept as a failed reading, never counted as a temperature |
 | Same logger and time twice | Identical: count once. Different: use the warmer one and flag it |
 | Rows out of order, "tel aviv" vs "Tel Aviv" | Sort by time; match names ignoring case and spaces |
-| One high reading, normal before and after | Labelled **"Brief spike, possibly a door opening"**. Listed in the report, no alarm |
+| One high reading, normal before and after | Labelled **"Brief spike, possibly a door opening"**. Listed in the report, no alarm. Only for loggers recording every 30 minutes or more often; otherwise "Unconfirmed" |
 | Two or more high readings in a row | Incident. Duration runs to the first reading back at or below the limit; if the data ends first, "at least X" |
 | One high reading with nothing after it | "Unconfirmed", shown as a warning |
 | Gap | More than 2× the logger's interval (set per logger). Shown as "unknown", never assumed fine. We don't guess the cause |
