@@ -1,4 +1,4 @@
-import type { ImportChoices, ImportResult, Overview, Preview } from './types'
+import type { FridgeDetail, ImportChoices, ImportResult, Overview, Preview, Report } from './types'
 
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
   let response: Response
@@ -15,6 +15,10 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
 }
 
 export const getOverview = () => request<Overview>('/api/fridges')
+
+export const getFridge = (id: string) => request<FridgeDetail>(`/api/fridges/${id}`)
+
+export const getReport = (query: string) => request<Report>(`/api/report?${query}`)
 
 export const getLoggers = () => request<{ number: string }[]>('/api/loggers')
 

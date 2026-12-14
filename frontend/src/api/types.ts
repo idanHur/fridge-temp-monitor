@@ -70,3 +70,50 @@ export interface ImportResult {
   import: { id: number; items: { rows: number }[] }
   issues: AttentionItem[]
 }
+
+export interface Reading {
+  time: string
+  celsius: number | null
+}
+
+export interface Span {
+  start: string
+  end: string
+}
+
+export interface Incident extends Span {
+  kind: string
+  label: string
+  duration_minutes: number
+  peak: number
+  at_least: boolean
+  open: boolean
+  without_data_minutes: number
+}
+
+export interface FridgeDetail {
+  id: number
+  branch: string
+  fridge: string
+  logger: string | null
+  level: Level
+  issues: Pick<AttentionItem, 'kind' | 'start' | 'end' | 'value'>[]
+  last_time: string | null
+  settings: Settings
+  readings: Reading[]
+  incidents: Incident[]
+  gaps: Span[]
+}
+
+export interface Report {
+  settings: Settings
+  fridges: {
+    id: number
+    branch: string
+    fridge: string
+    covers: Span | null
+    failed: string[]
+    incidents: Incident[]
+    gaps: Span[]
+  }[]
+}

@@ -17,7 +17,9 @@ export function when(iso: string) {
   return `${iso.slice(8, 10)}/${iso.slice(5, 7)} ${iso.slice(11, 16)}`
 }
 
-export function issueText(item: AttentionItem, unit: Unit): string {
+type Issue = Pick<AttentionItem, 'kind' | 'start' | 'end' | 'value'> & { logger?: string | null }
+
+export function issueText(item: Issue, unit: Unit): string {
   const start = item.start ? when(item.start) : ''
   const end = item.end ? when(item.end) : ''
   const value = item.value ?? 0

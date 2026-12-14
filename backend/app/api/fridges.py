@@ -9,7 +9,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Query, Response
 
 from app.api.common import attention, database
-from app.domain.incidents import find_gaps, find_incidents
+from app.domain.incidents import Incident, find_gaps, find_incidents
 from app.storage import repository as repo
 from app.storage.overview import FridgeView, assess_all
 
@@ -67,6 +67,15 @@ def _view(db: sqlite3.Connection, fridge_id: int) -> FridgeView:
     return found
 
 
+def _incident(i: Incident) -> dict:
+    return {
+        "kind": i.kind, "label": KIND_LABELS[i.kind], "start": i.start, "end": i.end,
+        "duration_minutes": i.duration // timedelta(minutes=1), "peak": i.peak,
+        "at_least": i.at_least, "open": i.open,
+        "without_data_minutes": i.without_data // timedelta(minutes=1),
+    }
+
+
 @router.get("/fridges/{fridge_id}")
 def detail(db: Database, fridge_id: int, first: From = None, to: date | None = None):
     view = _view(db, fridge_id)
@@ -74,19 +83,37 @@ def detail(db: Database, fridge_id: int, first: From = None, to: date | None = N
     return {
         "id": view.id, "branch": view.branch, "fridge": view.fridge, "logger": view.logger,
         "level": view.status.level, "issues": view.status.issues,
+        "last_time": view.status.last_time,
         "settings": repo.settings(db),
         "readings": history["readings"],
-        "incidents": [
-            {
-                "kind": i.kind, "label": KIND_LABELS[i.kind], "start": i.start, "end": i.end,
-                "duration_minutes": i.duration // timedelta(minutes=1), "peak": i.peak,
-                "at_least": i.at_least, "open": i.open,
-                "without_data_minutes": i.without_data // timedelta(minutes=1),
-            }
-            for i in history["incidents"]
-        ],
+        "incidents": [_incident(i) for i in history["incidents"]],
         "gaps": history["gaps"],
     }
+
+
+def _report(
+    db: sqlite3.Connection, fridge_id: int | None, first: date | None, to: date | None
+) -> list[dict]:
+    """What the inspector is told, shared by the screen and the CSV."""
+    views = [_view(db, fridge_id)] if fridge_id is not None else assess_all(db).fridges
+    report = []
+    for view in sorted(views, key=lambda v: (v.branch, v.fridge)):
+        history = _history(db, view.id, first, to)
+        valid = [r.time for r in history["readings"] if r.celsius is not None]
+        report.append({
+            "id": view.id, "branch": view.branch, "fridge": view.fridge,
+            # A failed reading is not data.
+            "covers": {"start": valid[0], "end": valid[-1]} if valid else None,
+            "failed": [r.time for r in history["readings"] if r.celsius is None],
+            "incidents": [_incident(i) for i in history["incidents"]] if valid else [],
+            "gaps": history["gaps"],
+        })
+    return report
+
+
+@router.get("/report")
+def report(db: Database, fridge_id: int | None = None, first: From = None, to: date | None = None):
+    return {"settings": repo.settings(db), "fridges": _report(db, fridge_id, first, to)}
 
 
 def _safe(text: str) -> str:
@@ -95,7 +122,9 @@ def _safe(text: str) -> str:
 
 
 @router.get("/report.csv")
-def report(db: Database, fridge_id: int | None = None, first: From = None, to: date | None = None):
+def report_csv(
+    db: Database, fridge_id: int | None = None, first: From = None, to: date | None = None
+):
     settings = repo.settings(db)
     unit = settings.display_unit
 
@@ -105,40 +134,37 @@ def report(db: Database, fridge_id: int | None = None, first: From = None, to: d
     def when(value: datetime) -> str:
         return value.strftime("%Y-%m-%d %H:%M")
 
-    views = [_view(db, fridge_id)] if fridge_id is not None else assess_all(db).fridges
     out = io.StringIO()
     writer = csv.writer(out)
     writer.writerow([
         "Branch", "Fridge", "What", "From", "To", "Minutes", "At least",
         f"Peak °{unit}", f"Limit °{unit}",
     ])
-    for view in sorted(views, key=lambda v: (v.branch, v.fridge)):
-        history = _history(db, view.id, first, to)
+    for fridge in _report(db, fridge_id, first, to):
 
         def row(what, start=None, end=None, at_least=False, peak=None):
             writer.writerow([
-                _safe(view.branch), _safe(view.fridge), what,
+                _safe(fridge["branch"]), _safe(fridge["fridge"]), what,
                 when(start) if start else "", when(end) if end else "",
                 (end - start) // timedelta(minutes=1) if start else "",
                 "yes" if at_least else "",
                 shown(peak) if peak is not None else "", shown(settings.limit),
             ])
 
-        valid = [r for r in history["readings"] if r.celsius is not None]
-        failed = [r for r in history["readings"] if r.celsius is None]
-        if valid:
-            row("Data covers", valid[0].time, valid[-1].time)
+        covers = fridge["covers"]
+        if covers:
+            row("Data covers", covers["start"], covers["end"])
         else:
             row("No data for these dates")
-        for reading in failed:
-            row("Failed reading", reading.time, reading.time)
-        if not valid:
+        for failed in fridge["failed"]:
+            row("Failed reading", failed, failed)
+        if not covers:
             continue
-        if not history["incidents"]:
+        if not fridge["incidents"]:
             row("No reading above the limit")
-        for i in history["incidents"]:
-            row(KIND_LABELS[i.kind], i.start, i.end, i.at_least, i.peak)
-        for gap in history["gaps"]:
+        for i in fridge["incidents"]:
+            row(i["label"], i["start"], i["end"], i["at_least"], i["peak"])
+        for gap in fridge["gaps"]:
             row("No data", gap.start, gap.end)
 
     # The byte order mark lets Excel read Hebrew names.
