@@ -9,8 +9,8 @@ const click = (name: string) => fireEvent.click(screen.getByRole('button', { nam
 const dialog = () => screen.getByRole('dialog').textContent
 
 const moves: Move[] = [
-  { id: 1, branch: 'Haifa', fridge: 'A', start: null, by_upload: true, readings: 4 },
-  { id: 2, branch: 'Haifa', fridge: 'B', start: '2026-09-05T06:00:00', by_upload: false, readings: 2 },
+  { id: 1, branch: 'Haifa', fridge: 'A', start: null, by_upload: true, readings: 4, replaced: [] },
+  { id: 2, branch: 'Haifa', fridge: 'B', start: '2026-09-05T06:00:00', by_upload: false, readings: 2, replaced: [] },
 ]
 
 test('says what deleting a move will change, and only deletes after confirming', () => {
@@ -28,6 +28,15 @@ test('says what deleting a move will change, and only deletes after confirming',
 
   click('Delete move to Haifa, A')
   expect(dialog()).toContain('4 readings will not be in any fridge')
+})
+
+test('says which logger comes back when a replacement is deleted', () => {
+  const replacement = [moves[0], { ...moves[1], replaced: ['TL-1'] }]
+  render(<MoveHistory moves={replacement} fridges={[]} onDelete={vi.fn()} onEdit={vi.fn()} />)
+
+  click('Delete move to Haifa, B')
+
+  expect(dialog()).toContain('TL-1 goes back into Haifa, B')
 })
 
 test('asks before changing the limit, typed in °F and saved in °C', () => {

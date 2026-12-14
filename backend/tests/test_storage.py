@@ -100,6 +100,19 @@ def test_a_replacement_logger_continues_the_fridges_history(db):
     assert repo.move_history(db, "TL-1")[-1].fridge is None
 
 
+def test_deleting_a_mistaken_replacement_puts_the_old_logger_back(db):
+    upload(db, 1)
+    upload(db, 8, logger="TL-2", fridge="B")
+    repo.add_move(db, "TL-2", "Haifa", "A", day(5))
+    mistake = repo.move_history(db, "TL-2")[-1]
+    assert mistake.replaced == ["TL-1"]
+
+    repo.delete_move(db, mistake.id)
+
+    assert [m.fridge for m in repo.move_history(db, "TL-1")] == ["A"]
+    assert (fridges(db)["A"].logger, fridges(db)["B"].logger) == ("TL-1", "TL-2")
+
+
 def test_deleting_a_wrong_upload_removes_only_what_it_added(db):
     upload(db, 1)
     wrong = upload(db, 2, logger="TL-2", fridge="Wrong")
