@@ -1,7 +1,7 @@
 # Notes
 
 ## Time spent
-_To be filled in._
+Around 5 hours.
 
 ## Decisions Summer didn't ask for, and why
 
