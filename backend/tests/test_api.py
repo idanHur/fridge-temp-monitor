@@ -109,3 +109,14 @@ def test_report_does_not_count_a_failed_reading_as_data(client):
 
     assert "Data covers,2026-09-14 06:00,2026-09-14 06:00" in report
     assert "Failed reading,2026-09-14 06:15" in report
+
+
+def test_report_data_for_all_fridges_or_one(client):
+    upload(client, SAMPLE.read_bytes(), SAMPLE.name)
+
+    everything = client.get("/api/report").json()
+    assert len(everything["fridges"]) == 5
+    cream = next(f for f in everything["fridges"] if f["fridge"] == "Cream cakes")
+    assert cream["incidents"][0]["duration_minutes"] == 30
+    one = client.get(f"/api/report?fridge_id={cream['id']}").json()
+    assert [f["fridge"] for f in one["fridges"]] == ["Cream cakes"]
