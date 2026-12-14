@@ -97,25 +97,32 @@ def update_logger(
     conn: sqlite3.Connection, number: str, unit: str | None = None,
     interval_minutes: int | None = None,
 ) -> None:
+    with conn:
+        change_logger(conn, number, unit, interval_minutes)
+
+
+def change_logger(
+    conn: sqlite3.Connection, number: str, unit: str | None, interval_minutes: int | None
+) -> None:
+    """update_logger inside a transaction the caller already owns."""
     logger = _require_logger(conn, number)
     if unit not in (None, "C", "F") or (interval_minutes is not None and interval_minutes < 1):
         raise ValueError("Invalid unit or interval")
-    with conn:
-        if interval_minutes is not None:
-            conn.execute(
-                "UPDATE loggers SET interval_minutes = ? WHERE id = ?",
-                (interval_minutes, logger["id"]),
-            )
-        if unit is not None and unit != logger["unit"]:
-            conn.execute("UPDATE loggers SET unit = ? WHERE id = ?", (unit, logger["id"]))
-            # Recompute from what the file actually said.
-            rows = conn.execute(
-                "SELECT id, raw FROM readings WHERE logger_id = ?", (logger["id"],)
-            ).fetchall()
-            conn.executemany(
-                "UPDATE readings SET celsius = ? WHERE id = ?",
-                [(to_celsius(parse_temperature(r["raw"]), unit), r["id"]) for r in rows],
-            )
+    if interval_minutes is not None:
+        conn.execute(
+            "UPDATE loggers SET interval_minutes = ? WHERE id = ?",
+            (interval_minutes, logger["id"]),
+        )
+    if unit is not None and unit != logger["unit"]:
+        conn.execute("UPDATE loggers SET unit = ? WHERE id = ?", (unit, logger["id"]))
+        # Recompute from what the file actually said.
+        rows = conn.execute(
+            "SELECT id, raw FROM readings WHERE logger_id = ?", (logger["id"],)
+        ).fetchall()
+        conn.executemany(
+            "UPDATE readings SET celsius = ? WHERE id = ?",
+            [(to_celsius(parse_temperature(r["raw"]), unit), r["id"]) for r in rows],
+        )
 
 
 # --- moves ---

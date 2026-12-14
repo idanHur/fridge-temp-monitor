@@ -63,14 +63,14 @@ def _ensure_logger(
             ),
         )
     else:
-        repo.update_logger(conn, number, unit=unit, interval_minutes=interval)
+        repo.change_logger(conn, number, unit, interval)
     return repo.find_logger(conn, number)
 
 
 def _place(conn: sqlite3.Connection, run: _Run, import_id: int, moved_at: datetime | None):
     """Record a move if the move history does not already say the logger is there."""
     at = moved_at or run.first
-    if repo.fridge_at(conn, run.logger_id, at) == run.fridge_id and moved_at is None:
+    if repo.fridge_at(conn, run.logger_id, at) == run.fridge_id:
         return
     new_logger = not conn.execute(
         "SELECT 1 FROM assignments WHERE logger_id = ?", (run.logger_id,)
@@ -167,7 +167,7 @@ def import_file(
 
         # Oldest first, so a replacement logger takes over from the one before it.
         for run in sorted(runs, key=lambda r: r.first):
-            _place(conn, run, import_id, moved_at)
+            _place(conn, run, import_id, moved_at if parsed.kind == "logger" else None)
 
         # Readings go in after the moves, which look only at what was saved before.
         for number, rows in by_logger.items():

@@ -21,3 +21,7 @@ The first plan was pushed back on in several rounds until it fit what was needed
 - **Interval guessed silently.** The code worked out each logger's reading interval from the data,
   with a fixed 15 minute fallback the user could not see or change. I asked for a default in the
   settings and a visible, editable interval per logger.
+- **Half-saved uploads.** The first storage code called a function that commits its own transaction
+  from inside an import, so a later error left an upload with no readings, which then blocked
+  re-uploading that file. All tests passed; the AI found it rereading its own code. Fixed test
+  first (`test: failed uploads save nothing, no redundant moves`).
