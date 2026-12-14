@@ -38,7 +38,12 @@ export default function AttentionPanel({ items, unit }: { items: AttentionItem[]
           const [worst] = issues
           return (
             <li key={key}>
-              {worst.fridge_id === null ? (
+              {worst.fridge_id === null && worst.logger ? (
+                <Link className="card" to={`/loggers/${encodeURIComponent(worst.logger)}`}>
+                  <Badge item={worst} />
+                  <span>{issueText(worst, unit)}</span>
+                </Link>
+              ) : worst.fridge_id === null ? (
                 <div className="card">
                   <Badge item={worst} />
                   <span>{issueText(worst, unit)}</span>

@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router'
 import { getFridge } from '../api/client'
 import type { FridgeDetail } from '../api/types'
 import IncidentList from '../components/IncidentList'
+import LoggerSection from '../components/LoggerSection'
 import TempChart from '../components/TempChart'
 import { issueText, LEVEL_LABEL, when } from '../format'
 import { lastDays } from '../history'
@@ -58,6 +59,7 @@ export default function FridgePage() {
         </>
       )}
 
+      <LoggerSection fridge={data} />
       <p><Link to={`/report?fridge=${data.id}`}>Inspector report for this fridge</Link></p>
     </>
   )

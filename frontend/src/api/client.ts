@@ -1,4 +1,7 @@
-import type { FridgeDetail, ImportChoices, ImportResult, Overview, Preview, Report } from './types'
+import type {
+  AllSettings, FridgeDetail, ImportChoices, ImportResult, LoggerInfo, Move, MoveChange, Overview, Preview,
+  Report, UploadRecord,
+} from './types'
 
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
   let response: Response
@@ -37,3 +40,24 @@ export function importFile(file: File, { units, intervals, ...fields }: ImportCh
   Object.entries(fields).forEach(([name, value]) => value && body.append(name, value))
   return request<ImportResult>('/api/imports', { method: 'POST', body })
 }
+
+function send<T>(method: string, url: string, body?: unknown) {
+  return request<T>(url, {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  })
+}
+
+const loggerUrl = (number: string) => `/api/loggers/${encodeURIComponent(number)}`
+
+export const getLoggerInfos = () => request<LoggerInfo[]>('/api/loggers')
+export const changeLogger = (number: string, change: Partial<LoggerInfo>) => send('PUT', loggerUrl(number), change)
+export const getMoves = (number: string) => request<Move[]>(`${loggerUrl(number)}/moves`)
+export const addMove = (number: string, move: MoveChange) => send('POST', `${loggerUrl(number)}/moves`, move)
+export const editMove = (id: number, change: MoveChange) => send('PUT', `/api/moves/${id}`, change)
+export const deleteMove = (id: number) => send('DELETE', `/api/moves/${id}`)
+export const getUploads = () => request<UploadRecord[]>('/api/imports')
+export const deleteUpload = (id: number) => send('DELETE', `/api/imports/${id}`)
+export const getSettings = () => request<AllSettings>('/api/settings')
+export const saveSettings = (change: Partial<AllSettings>) => send<AllSettings>('PUT', '/api/settings', change)

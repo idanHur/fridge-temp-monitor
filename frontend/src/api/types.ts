@@ -117,3 +117,35 @@ export interface Report {
     gaps: Span[]
   }[]
 }
+
+export interface Move {
+  id: number
+  branch: string | null
+  fridge: string | null // null: taken out, in no fridge
+  start: string | null // null: from the beginning
+  by_upload: boolean
+  readings: number
+}
+
+export interface MoveChange {
+  branch?: string
+  fridge?: string
+  start?: string
+}
+
+export interface LoggerInfo {
+  number: string
+  unit: Unit
+  interval_minutes: number
+}
+
+export interface UploadRecord {
+  id: number
+  filename: string
+  uploaded_at: string
+  items: { logger: string; branch: string | null; fridge: string | null; first_time: string; last_time: string; rows: number }[]
+}
+
+export interface AllSettings extends Settings {
+  default_interval_minutes: number
+}

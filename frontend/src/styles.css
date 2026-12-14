@@ -89,3 +89,12 @@ select { font: inherit; font-size: max(1rem, 1em); width: 100%; min-height: 3rem
   .report-fridge { break-inside: avoid; }
 }
 .expand[open] summary small { display: none; }
+
+.buttons { display: flex; gap: 0.5rem; align-self: stretch; }
+.buttons button { flex: 1; }
+.card.incident form { align-self: stretch; }
+button.secondary { background: white; color: var(--accent); border: 1px solid var(--accent); }
+dialog { width: min(32rem, calc(100% - 2rem)); border: 0; border-radius: 0.75rem; padding: 1rem; color: var(--ink); }
+dialog h1 { font-size: 1.15rem; }
+dialog::backdrop { background: rgb(0 0 0 / 45%); overflow: hidden; overscroll-behavior: contain; }
+dialog:modal { overscroll-behavior: contain; }

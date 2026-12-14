@@ -91,6 +91,7 @@ export default function UploadPage() {
 
   return (
     <>
+      <p><Link to="/history">Past uploads (delete a wrong one)</Link></p>
       <label htmlFor="files">Logger files or the combined sheet (CSV or Excel)</label>
       <input
         id="files" type="file" multiple accept=".csv,.txt,.xlsx,.xlsm,text/csv"
