@@ -11,6 +11,10 @@ from datetime import datetime, timedelta
 from app.domain.cleaning import Reading, clean_readings, logger_key, name_key, to_celsius
 from app.domain.parsing import parse_temperature
 
+class NotFound(LookupError):
+    pass
+
+
 # A logger's first placement covers everything it ever recorded.
 BEGINNING = datetime.min
 
@@ -89,7 +93,7 @@ def find_logger(conn: sqlite3.Connection, number: str) -> sqlite3.Row | None:
 def _require_logger(conn: sqlite3.Connection, number: str) -> sqlite3.Row:
     logger = find_logger(conn, number)
     if logger is None:
-        raise LookupError(f"Unknown logger {number}")
+        raise NotFound(f"Unknown logger {number}")
     return logger
 
 
@@ -123,6 +127,11 @@ def change_logger(
             "UPDATE readings SET celsius = ? WHERE id = ?",
             [(to_celsius(parse_temperature(r["raw"]), unit), r["id"]) for r in rows],
         )
+
+
+def list_loggers(conn: sqlite3.Connection) -> list[dict]:
+    rows = conn.execute("SELECT number, unit, interval_minutes FROM loggers ORDER BY number")
+    return [dict(row) for row in rows]
 
 
 # --- moves ---
@@ -184,11 +193,17 @@ def add_move(
         place_logger(conn, logger["id"], fridge_id(conn, branch, fridge), start)
 
 
+def _require_move(conn: sqlite3.Connection, move_id: int) -> None:
+    if not conn.execute("SELECT 1 FROM assignments WHERE id = ?", (move_id,)).fetchone():
+        raise NotFound("Unknown move")
+
+
 def edit_move(
     conn: sqlite3.Connection, move_id: int, branch: str | None = None,
     fridge: str | None = None, start: datetime | None = None,
 ) -> None:
     with conn:
+        _require_move(conn, move_id)
         if branch is not None and fridge is not None:
             conn.execute(
                 "UPDATE assignments SET fridge_id = ? WHERE id = ?",
@@ -201,6 +216,7 @@ def edit_move(
 def delete_move(conn: sqlite3.Connection, move_id: int) -> None:
     """Delete a move that never happened: the fridge before it covers that period."""
     with conn:
+        _require_move(conn, move_id)
         conn.execute("DELETE FROM assignments WHERE id = ?", (move_id,))
 
 

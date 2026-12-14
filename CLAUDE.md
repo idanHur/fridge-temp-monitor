@@ -18,3 +18,4 @@ fridge's state, answer a health inspector. Python (FastAPI, SQLite) + React (Vit
 ## Commands
 - Backend tests: `cd backend && .venv/Scripts/python -m pytest` (macOS/Linux: `.venv/bin/python`)
 - Frontend tests: `cd frontend && npm test`
+- Run the server: `cd backend && .venv/Scripts/python -m uvicorn app.main:app` (serves `frontend/dist`)

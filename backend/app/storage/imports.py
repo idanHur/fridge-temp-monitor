@@ -1,12 +1,13 @@
 """Saving an uploaded file, and taking a wrong upload back out."""
 
 import hashlib
+import re
 import sqlite3
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from itertools import groupby
 
-from app.domain.cleaning import logger_key, suggest_units, to_celsius
+from app.domain.cleaning import logger_key, name_key, suggest_units, to_celsius
 from app.domain.incidents import detect_interval
 from app.domain.parsing import ParsedRow, parse_file
 from app.storage import repository as repo
@@ -43,6 +44,81 @@ class _Run:
     fridge_id: int
     first: datetime
     last: datetime
+
+
+def logger_in_filename(conn: sqlite3.Connection, filename: str) -> str | None:
+    match = re.search(r"TL[-_ ]?(\d+)", filename, re.I)
+    if match:
+        return f"TL-{match[1]}"
+    compact = logger_key(filename)
+    return next((r["number"] for r in repo.list_loggers(conn) if r["number"] in compact), None)
+
+
+def preview_file(
+    conn: sqlite3.Connection, data: bytes, filename: str, logger: str | None = None
+) -> dict:
+    """What an upload would contain. Saves nothing."""
+    parsed = parse_file(data, filename)
+    suggested = suggest_units(parsed)
+    guessed = logger_key(logger) if logger else logger_in_filename(conn, filename)
+
+    by_logger: dict[str | None, list[ParsedRow]] = {}
+    for row in parsed.rows:
+        by_logger.setdefault(logger_key(row.logger) if row.logger else None, []).append(row)
+
+    def known_fridge(branch: str, fridge: str) -> bool:
+        return bool(conn.execute(
+            "SELECT 1 FROM fridges f JOIN branches b ON b.id = f.branch_id"
+            " WHERE b.key = ? AND f.key = ?", (name_key(branch), name_key(fridge)),
+        ).fetchone())
+
+    loggers = []
+    for key, rows in by_logger.items():
+        number = key or guessed
+        saved = repo.find_logger(conn, number) if number else None
+        current = None
+        if saved:
+            place = repo.fridge_at(conn, saved["id"], datetime.max)
+            current = conn.execute(
+                "SELECT b.name AS branch, f.name AS fridge FROM fridges f"
+                " JOIN branches b ON b.id = f.branch_id WHERE f.id = ?", (place,),
+            ).fetchone()
+        times = sorted({row.time for row in rows})
+        step = detect_interval(times)
+        named = {
+            (name_key(r.branch), name_key(r.fridge)): (r.branch, r.fridge) for r in rows if r.fridge
+        }
+        loggers.append({
+            "number": number,
+            "known": saved is not None,
+            "rows": len(rows),
+            "failed": sum(row.temperature is None for row in rows),
+            "first": times[0],
+            "last": times[-1],
+            "unit": saved["unit"] if saved else suggested[key],
+            "suggested_unit": suggested[key],
+            "interval_minutes": saved["interval_minutes"] if saved
+            else (step // timedelta(minutes=1) if step else 0)
+            or repo.settings(conn).default_interval_minutes,
+            "current": dict(current) if current else None,
+            "fridges": [
+                {"branch": b, "fridge": f, "is_new": not known_fridge(b, f)}
+                for b, f in named.values()
+            ],
+        })
+
+    earlier = conn.execute(
+        "SELECT uploaded_at FROM imports WHERE fingerprint = ?",
+        (hashlib.sha256(data).hexdigest(),),
+    ).fetchone()
+    return {
+        "kind": parsed.kind,
+        "columns": parsed.columns,
+        "rejected": [{"line": r.line, "reason": r.reason} for r in parsed.rejected[:50]],
+        "rejected_count": len(parsed.rejected),
+        "already_uploaded": repo.from_db(earlier["uploaded_at"]) if earlier else None,
+        "loggers": loggers,
+    }
 
 
 def _ensure_logger(
@@ -214,7 +290,8 @@ def list_imports(conn: sqlite3.Connection) -> list[ImportRecord]:
 def delete_import(conn: sqlite3.Connection, import_id: int) -> None:
     """Remove an upload's readings and moves, then whatever nothing refers to any more."""
     with conn:
-        conn.execute("DELETE FROM imports WHERE id = ?", (import_id,))
+        if not conn.execute("DELETE FROM imports WHERE id = ?", (import_id,)).rowcount:
+            raise repo.NotFound("Unknown upload")
         # A forgotten logger also forgets a wrong unit or interval.
         conn.execute(
             "DELETE FROM loggers WHERE id NOT IN (SELECT logger_id FROM readings)"
