@@ -6,7 +6,26 @@ Upload the weekly logger files, see how every fridge is doing, and answer the he
 Python (FastAPI, SQLite) and React (Vite, TypeScript). Runs on a laptop: no accounts, no paid
 services.
 
-## Run it
+## Run it with Docker
+
+Needs only Docker (with Docker Desktop running on Windows or macOS).
+
+```bash
+git clone https://github.com/idanHur/fridge-temp-monitor.git
+cd fridge-temp-monitor
+docker compose up --build
+```
+
+Open **http://127.0.0.1:8000**. The sample files to upload are in [samples/](samples/).
+
+- **Stop:** Ctrl+C. Your data stays in a Docker volume.
+- **Start again from empty:** `docker compose down -v`.
+- **Time zone:** the container runs on Israel time, like the branches.
+- **Port 8000 busy:** set `PORT`, for example `PORT=8080 docker compose up` (PowerShell:
+  `$env:PORT=8080; docker compose up`).
+- **From a phone:** set `BIND=0.0.0.0` the same way. Read the warning below first.
+
+## Run it without Docker
 
 You need **Python 3.11 or newer** (tested with 3.14) and **Node.js 22.22.2+ or 24.15+**.
 

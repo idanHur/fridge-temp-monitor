@@ -1,0 +1,11 @@
+services:
+  app:
+    build: .
+    ports:
+      # This laptop only. There is no login: see the README before opening it to a network.
+      - "${BIND:-127.0.0.1}:${PORT:-8000}:8000"
+    volumes:
+      - data:/data
+
+volumes:
+  data:
