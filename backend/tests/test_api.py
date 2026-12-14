@@ -100,3 +100,12 @@ def test_logger_and_settings_can_be_changed_and_bad_input_is_refused(client):
 def test_serves_the_frontend_for_app_pages_but_not_for_unknown_api_calls(client):
     assert "<title>app</title>" in client.get("/fridges/3").text
     assert client.get("/api/nope").status_code == 404
+
+
+def test_report_does_not_count_a_failed_reading_as_data(client):
+    upload(client, b"Time,Temp\n2026-09-14 06:00,4\n2026-09-14 06:15,ERR\n", **CHOICES)
+
+    report = client.get("/api/report.csv").content.decode("utf-8-sig")
+
+    assert "Data covers,2026-09-14 06:00,2026-09-14 06:00" in report
+    assert "Failed reading,2026-09-14 06:15" in report
