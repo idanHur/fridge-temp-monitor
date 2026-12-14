@@ -8,6 +8,7 @@ fridge's state, answer a health inspector. Python (FastAPI, SQLite) + React (Vit
 
 ## Working rules
 - Test first: write failing tests, commit `test: ...`, then the code, commit `feat: ...`.
+- Few, focused tests: one per distinct behaviour, not every input variation.
 - One step from the plan at a time. Stop for review after each step.
 - If a requirement is unclear, ask. Do not guess.
 - `backend/app/domain/` imports nothing from the web or database layers.

@@ -13,3 +13,8 @@ The first plan was pushed back on in several rounds until it fit what was needed
 | Pick the logger, branch and fridge from known values | They can also be typed | New or renamed loggers happen |
 | Undo only the latest logger move | Full move history; any move can be edited or deleted | Several moves can be entered before the mistake is noticed |
 | Deleting a move hands its readings to another fridge | "It really moved back" (new move) is separate from "that move was a mistake" (delete, with confirmation) | The app cannot know which one happened |
+
+## During coding
+- **Too many tests.** After step 2 there were 77 tests, mostly one test run over many input
+  variations. I rejected that. They were cut to one test per distinct behaviour (see the commit
+  `test: keep one test per behaviour`), and later steps follow the same rule.
