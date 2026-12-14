@@ -129,3 +129,22 @@ def test_saved_limit_and_a_corrected_logger_unit_change_the_results(db):
 
     repo.update_logger(db, "TL-1", unit="C")
     assert fridges(db)["A"].status.latest_celsius == 40
+
+
+def test_an_upload_that_fails_halfway_saves_nothing(db):
+    upload(db, 1)
+
+    with pytest.raises(ValueError):
+        upload(db, 2, fridge="   ")
+
+    assert len(list_imports(db)) == 1
+
+
+def test_a_move_date_only_adds_a_move_when_the_logger_was_somewhere_else(db):
+    upload(db, 1)
+
+    upload(db, 2, moved_at=day(2, 0))
+    upload(db, 3, 4, fridge="B", moved_at=day(4, 0))
+
+    assert [m.fridge for m in repo.move_history(db, "TL-1")] == ["A", "B"]
+    assert (days_in(db, "A"), days_in(db, "B")) == ([1, 2, 3], [4])

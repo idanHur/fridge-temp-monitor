@@ -1,0 +1,259 @@
+"""Reading and writing branches, fridges, loggers, moves and settings.
+
+A reading belongs to a logger. Which fridge shows it is decided by the move history,
+so changing a move never copies or deletes readings.
+"""
+
+import sqlite3
+from dataclasses import dataclass, replace
+from datetime import datetime, timedelta
+
+from app.domain.cleaning import Reading, clean_readings, logger_key, name_key, to_celsius
+from app.domain.parsing import parse_temperature
+
+# A logger's first placement covers everything it ever recorded.
+BEGINNING = datetime.min
+
+
+def to_db(time: datetime) -> str:
+    return time.isoformat(sep=" ")
+
+
+def from_db(text: str) -> datetime:
+    return datetime.fromisoformat(text)
+
+
+# --- settings ---
+
+
+@dataclass(frozen=True)
+class Settings:
+    limit: float = 5.0  # °C
+    display_unit: str = "C"
+    default_interval_minutes: int = 15
+
+
+def settings(conn: sqlite3.Connection) -> Settings:
+    saved = dict(conn.execute("SELECT name, value FROM settings").fetchall())
+    defaults = Settings()
+    return Settings(
+        limit=float(saved.get("limit", defaults.limit)),
+        display_unit=saved.get("display_unit", defaults.display_unit),
+        default_interval_minutes=int(
+            saved.get("default_interval_minutes", defaults.default_interval_minutes)
+        ),
+    )
+
+
+def save_settings(conn: sqlite3.Connection, **changes) -> Settings:
+    updated = replace(settings(conn), **changes)
+    if updated.display_unit not in ("C", "F") or updated.default_interval_minutes < 1:
+        raise ValueError("Invalid setting")
+    with conn:
+        conn.executemany(
+            "INSERT OR REPLACE INTO settings VALUES (?, ?)",
+            [(name, str(getattr(updated, name))) for name in changes],
+        )
+    return updated
+
+
+# --- fridges and loggers ---
+
+
+def fridge_id(conn: sqlite3.Connection, branch: str, fridge: str) -> int:
+    """Find a fridge by name, creating it and its branch if needed."""
+    branch, fridge = " ".join(branch.split()), " ".join(fridge.split())
+    if not branch or not fridge:
+        raise ValueError("Branch and fridge are required")
+    conn.execute(
+        "INSERT OR IGNORE INTO branches (name, key) VALUES (?, ?)", (branch, name_key(branch))
+    )
+    branch_id = conn.execute(
+        "SELECT id FROM branches WHERE key = ?", (name_key(branch),)
+    ).fetchone()["id"]
+    conn.execute(
+        "INSERT OR IGNORE INTO fridges (branch_id, name, key) VALUES (?, ?, ?)",
+        (branch_id, fridge, name_key(fridge)),
+    )
+    return conn.execute(
+        "SELECT id FROM fridges WHERE branch_id = ? AND key = ?", (branch_id, name_key(fridge))
+    ).fetchone()["id"]
+
+
+def find_logger(conn: sqlite3.Connection, number: str) -> sqlite3.Row | None:
+    return conn.execute(
+        "SELECT * FROM loggers WHERE number = ?", (logger_key(number),)
+    ).fetchone()
+
+
+def _require_logger(conn: sqlite3.Connection, number: str) -> sqlite3.Row:
+    logger = find_logger(conn, number)
+    if logger is None:
+        raise LookupError(f"Unknown logger {number}")
+    return logger
+
+
+def update_logger(
+    conn: sqlite3.Connection, number: str, unit: str | None = None,
+    interval_minutes: int | None = None,
+) -> None:
+    logger = _require_logger(conn, number)
+    if unit not in (None, "C", "F") or (interval_minutes is not None and interval_minutes < 1):
+        raise ValueError("Invalid unit or interval")
+    with conn:
+        if interval_minutes is not None:
+            conn.execute(
+                "UPDATE loggers SET interval_minutes = ? WHERE id = ?",
+                (interval_minutes, logger["id"]),
+            )
+        if unit is not None and unit != logger["unit"]:
+            conn.execute("UPDATE loggers SET unit = ? WHERE id = ?", (unit, logger["id"]))
+            # Recompute from what the file actually said.
+            rows = conn.execute(
+                "SELECT id, raw FROM readings WHERE logger_id = ?", (logger["id"],)
+            ).fetchall()
+            conn.executemany(
+                "UPDATE readings SET celsius = ? WHERE id = ?",
+                [(to_celsius(parse_temperature(r["raw"]), unit), r["id"]) for r in rows],
+            )
+
+
+# --- moves ---
+
+
+@dataclass(frozen=True)
+class Move:
+    id: int
+    branch: str | None
+    fridge: str | None  # None: taken out, in no fridge
+    start: datetime | None  # None: from the beginning
+    by_upload: bool
+    readings: int  # readings shown under this move
+
+
+def fridge_at(conn: sqlite3.Connection, logger_id: int, time: datetime) -> int | None:
+    row = conn.execute(
+        "SELECT fridge_id FROM assignments WHERE logger_id = ? AND start <= ?"
+        " ORDER BY start DESC, id DESC LIMIT 1",
+        (logger_id, to_db(time)),
+    ).fetchone()
+    return row["fridge_id"] if row else None
+
+
+def loggers_in(conn: sqlite3.Connection, fridge: int, time: datetime) -> list[int]:
+    ids = conn.execute(
+        "SELECT DISTINCT logger_id FROM assignments WHERE fridge_id = ?", (fridge,)
+    ).fetchall()
+    return [r["logger_id"] for r in ids if fridge_at(conn, r["logger_id"], time) == fridge]
+
+
+def record_move(
+    conn: sqlite3.Connection, logger_id: int, fridge: int | None, start: datetime,
+    import_id: int | None = None,
+) -> None:
+    conn.execute(
+        "INSERT INTO assignments (logger_id, fridge_id, start, import_id) VALUES (?, ?, ?, ?)",
+        (logger_id, fridge, to_db(start), import_id),
+    )
+
+
+def place_logger(
+    conn: sqlite3.Connection, logger_id: int, fridge: int, start: datetime,
+    import_id: int | None = None,
+) -> None:
+    """Put a logger in a fridge, taking out the logger it replaces."""
+    seen = start if start != BEGINNING else datetime.max
+    for other in loggers_in(conn, fridge, seen):
+        if other != logger_id:
+            record_move(conn, other, None, start, import_id)
+    record_move(conn, logger_id, fridge, start, import_id)
+
+
+def add_move(
+    conn: sqlite3.Connection, number: str, branch: str, fridge: str, start: datetime
+) -> None:
+    logger = _require_logger(conn, number)
+    with conn:
+        place_logger(conn, logger["id"], fridge_id(conn, branch, fridge), start)
+
+
+def edit_move(
+    conn: sqlite3.Connection, move_id: int, branch: str | None = None,
+    fridge: str | None = None, start: datetime | None = None,
+) -> None:
+    with conn:
+        if branch is not None and fridge is not None:
+            conn.execute(
+                "UPDATE assignments SET fridge_id = ? WHERE id = ?",
+                (fridge_id(conn, branch, fridge), move_id),
+            )
+        if start is not None:
+            conn.execute("UPDATE assignments SET start = ? WHERE id = ?", (to_db(start), move_id))
+
+
+def delete_move(conn: sqlite3.Connection, move_id: int) -> None:
+    """Delete a move that never happened: the fridge before it covers that period."""
+    with conn:
+        conn.execute("DELETE FROM assignments WHERE id = ?", (move_id,))
+
+
+def move_history(conn: sqlite3.Connection, number: str) -> list[Move]:
+    logger = _require_logger(conn, number)
+    rows = conn.execute(
+        "SELECT a.*, f.name AS fridge, b.name AS branch FROM assignments a"
+        " LEFT JOIN fridges f ON f.id = a.fridge_id"
+        " LEFT JOIN branches b ON b.id = f.branch_id"
+        " WHERE a.logger_id = ? ORDER BY a.start, a.id",
+        (logger["id"],),
+    ).fetchall()
+    moves = []
+    for row, following in zip(rows, [*rows[1:], None]):
+        count = conn.execute(
+            "SELECT COUNT(DISTINCT time) FROM readings"
+            " WHERE logger_id = ? AND time >= ? AND time < ?",
+            (logger["id"], row["start"], following["start"] if following else "9999"),
+        ).fetchone()[0]
+        start = from_db(row["start"])
+        moves.append(
+            Move(
+                row["id"], row["branch"], row["fridge"], None if start == BEGINNING else start,
+                row["import_id"] is not None, count,
+            )
+        )
+    return moves
+
+
+# --- readings ---
+
+
+def fridge_readings(conn: sqlite3.Connection, fridge: int) -> list[Reading]:
+    """Every reading that the move history places in this fridge, cleaned."""
+    loggers = conn.execute(
+        "SELECT DISTINCT l.* FROM loggers l JOIN assignments a ON a.logger_id = l.id"
+        " WHERE a.fridge_id = ?",
+        (fridge,),
+    ).fetchall()
+    readings = []
+    for logger in loggers:
+        interval = timedelta(minutes=logger["interval_minutes"])
+        rows = conn.execute(
+            "SELECT time, celsius FROM readings WHERE logger_id = ?", (logger["id"],)
+        )
+        for row in rows.fetchall():
+            time = from_db(row["time"])
+            if fridge_at(conn, logger["id"], time) == fridge:
+                readings.append(Reading(time, row["celsius"], interval=interval))
+    return clean_readings(readings)
+
+
+def unassigned_readings(conn: sqlite3.Connection) -> dict[str, int]:
+    """Readings that no fridge shows, per logger."""
+    rows = conn.execute(
+        "SELECT l.number, COUNT(DISTINCT r.time) AS total FROM readings r"
+        " JOIN loggers l ON l.id = r.logger_id"
+        " WHERE (SELECT a.fridge_id FROM assignments a"
+        "        WHERE a.logger_id = r.logger_id AND a.start <= r.time"
+        "        ORDER BY a.start DESC, a.id DESC LIMIT 1) IS NULL"
+        " GROUP BY l.number"
+    ).fetchall()
+    return {row["number"]: row["total"] for row in rows}
