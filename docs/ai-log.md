@@ -31,3 +31,9 @@ The first plan was pushed back on in several rounds until it fit what was needed
 - **Leftover fridges.** Deleting a mistaken logger move kept the fridge that the move had created,
   so a typo would stay in the list as "No logger". Unit tests passed; it showed up in a real run of
   the app. Fixed test first (`test: deleting a mistaken move removes the fridge it created`).
+- **Docker on the wrong clock.** The first Dockerfile left the container on UTC, so upload times
+  showed two hours early. All tests passed; it showed up when the AI ran the container, and was
+  fixed before the commit (`feat: run with Docker`).
+- **Promised but not built.** The requirements said the preview shows the detected columns and that
+  conflicting readings are flagged. Neither is on screen. Found when the docs were checked against
+  the app at the end; the docs now say what the app does.

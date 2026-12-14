@@ -29,9 +29,10 @@ The full rules are in [docs/requirements.md](docs/requirements.md). The ones tha
   go back to A.
 - **Nothing is saved before a preview,** and a wrong upload can be deleted.
 
-**Also added:** search and branch/type filters on the first screen; configurable limit (with confirmation) and °C/°F display; one "Needs attention" card
-per fridge; a note when nobody has uploaded for over a week; a printable, Excel and CSV report that
-states the limit used.
+**Also added:** search and branch/type filters on the first screen; a configurable limit (with
+confirmation) and °C/°F display; one "Needs attention" card per fridge; a note when nobody has
+uploaded for over a week; a printable, Excel and CSV report that states the limit used; running with
+Docker.
 
 **Technical:** incidents are calculated when you look and never stored, so changing the limit or a
 logger's unit also corrects past results. SQLite and one server process, so there is nothing to
@@ -57,6 +58,8 @@ set up.
   and enter it again instead: deleting puts the old logger back.
 - **Times are local, with no timezone.** A duration across the autumn clock change can be an hour
   off.
+- **Two different values for the same minute** are resolved to the warmer one without telling you.
+- **The upload preview doesn't show which columns it read** as time and temperature.
 - **Slash dates are read day first.** A US-style file would be misread or rejected.
 - One limit for all fridges. No old `.xls` files. No Hebrew interface.
 - A misspelt fridge name in the combined sheet creates a new fridge. The preview marks it "New".

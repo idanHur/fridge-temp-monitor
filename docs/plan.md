@@ -1,5 +1,8 @@
 # Fridge temperature monitor: requirements, architecture, steps
 
+This is the plan agreed before coding. Some things changed or were added later;
+[requirements.md](requirements.md) describes the app as it is now.
+
 ## Context
 Take-home for Triolla. Summer (operations, 12 bakery branches) merges weekly logger files into Excel by hand, misses failing fridges, and cannot tell the health inspector when a fridge was above 5 °C. We build a phone-friendly web app: upload files, see every fridge's state, answer the inspector. Her email is the whole spec, so every assumption gets written down.
 
