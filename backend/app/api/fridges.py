@@ -144,7 +144,7 @@ def _report_table(
             table.append([
                 _safe(fridge["branch"]), _safe(fridge["fridge"]), what, start, end,
                 (end - start) // timedelta(minutes=1) if start else None,
-                None if longer is None else "Yes" if longer else "No",
+                "Not relevant" if longer is None else "Yes" if longer else "No",
                 shown(peak) if peak is not None else None, shown(settings.limit),
             ])
 
