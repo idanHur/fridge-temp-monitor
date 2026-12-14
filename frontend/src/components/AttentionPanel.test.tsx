@@ -23,5 +23,5 @@ test('shows one expandable card per fridge with all its issues and a link', () =
   expect(card.textContent).toContain('44.8 °F')
   expect(card.textContent).toContain('Logger has not reported')
   expect(screen.getByRole('link', { name: 'Open fridge page' }).getAttribute('href')).toBe('/fridges/3')
-  expect(screen.getByText(/TL-0231.*12 readings/)).toBeDefined()
+  expect(screen.getByRole('link', { name: /TL-0231.*12 readings/ }).getAttribute('href')).toBe('/loggers/TL-0231')
 })
