@@ -69,7 +69,7 @@ Each upload records the file name, time, and for every logger in it: branch, fri
 The display unit is separate from the logger's unit: the logger's unit says how to **read its file**.
 
 ### What the user is told about
-The overview opens with a **Needs attention** panel. Each line is tappable and leads to the fridge:
+The overview opens with a **Needs attention** panel. One card per fridge; tap it to expand all its issues and open the fridge. It covers:
 - incidents still open at the end of the data;
 - incidents in the last 7 days of data;
 - fridges slowly warming;

@@ -25,3 +25,6 @@ The first plan was pushed back on in several rounds until it fit what was needed
   from inside an import, so a later error left an upload with no readings, which then blocked
   re-uploading that file. All tests passed; the AI found it rereading its own code. Fixed test
   first (`test: failed uploads save nothing, no redundant moves`).
+- **One card per issue.** The first overview listed every issue as its own card, so a fridge showed
+  up two or three times. Changed to one expandable card per fridge (`test: one attention card per
+  fridge`).

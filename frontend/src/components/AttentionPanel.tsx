@@ -11,27 +11,55 @@ const LEVEL_OF: Record<string, Level> = {
   unassigned: 'warning',
 }
 
+const level = (item: AttentionItem): Level => LEVEL_OF[item.kind] ?? 'no_data'
+
+const Badge = ({ item }: { item: AttentionItem }) => (
+  <span className={`badge ${level(item)}`}>{LEVEL_LABEL[level(item)]}</span>
+)
+
+/** One group per fridge, in the order given (worst first). */
+function byFridge(items: AttentionItem[]) {
+  const groups = new Map<number | string, AttentionItem[]>()
+  items.forEach((item, index) => {
+    const key = item.fridge_id ?? `general-${index}`
+    groups.set(key, [...(groups.get(key) ?? []), item])
+  })
+  return [...groups.entries()]
+}
+
 export default function AttentionPanel({ items, unit }: { items: AttentionItem[]; unit: Unit }) {
+  const groups = byFridge(items)
   return (
     <section aria-labelledby="attention">
-      <h2 id="attention">Needs attention ({items.length})</h2>
-      {items.length === 0 && <p>Nothing right now.</p>}
+      <h2 id="attention">Needs attention ({groups.length})</h2>
+      {groups.length === 0 && <p>Nothing right now.</p>}
       <ul className="cards">
-        {items.map((item, index) => {
-          const level = LEVEL_OF[item.kind] ?? 'no_data'
-          const content = (
-            <>
-              <span className={`badge ${level}`}>{LEVEL_LABEL[level]}</span>
-              {item.fridge && <strong>{item.branch}, {item.fridge}</strong>}
-              <span>{issueText(item, unit)}</span>
-            </>
-          )
+        {groups.map(([key, issues]) => {
+          const [worst] = issues
           return (
-            <li key={index}>
-              {item.fridge_id === null ? (
-                <div className="card">{content}</div>
+            <li key={key}>
+              {worst.fridge_id === null ? (
+                <div className="card">
+                  <Badge item={worst} />
+                  <span>{issueText(worst, unit)}</span>
+                </div>
               ) : (
-                <Link className="card" to={`/fridges/${item.fridge_id}`}>{content}</Link>
+                <details className="expand">
+                  <summary className="card">
+                    <Badge item={worst} />
+                    <strong>{worst.branch}, {worst.fridge}</strong>
+                    <small>
+                      {issueText(worst, unit)}
+                      {issues.length > 1 && ` (+${issues.length - 1} more)`}
+                    </small>
+                  </summary>
+                  <ul>
+                    {issues.map((issue, i) => (
+                      <li key={i}><Badge item={issue} /> {issueText(issue, unit)}</li>
+                    ))}
+                  </ul>
+                  <Link to={`/fridges/${worst.fridge_id}`}>Open fridge page</Link>
+                </details>
               )}
             </li>
           )
