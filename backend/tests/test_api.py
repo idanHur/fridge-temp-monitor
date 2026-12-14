@@ -145,3 +145,14 @@ def test_report_file_names_carry_the_dates(client):
     assert "fridge-report_2026-09-01_to_2026-09-30.csv" in name(
         "/api/report.csv?from=2026-09-01&to=2026-09-30"
     )
+
+
+def test_report_says_yes_or_no_to_whether_a_duration_could_be_longer(client):
+    upload(client, SAMPLE.read_bytes(), SAMPLE.name)
+
+    lines = client.get("/api/report.csv").content.decode("utf-8-sig").splitlines()
+
+    assert "Could be longer?" in lines[0]
+    assert any("Above limit" in line and ",30,Yes," in line for line in lines)
+    assert any("Brief spike" in line and ",15,No," in line for line in lines)
+    assert any("Data covers" in line and ",30,,," in line for line in lines)
