@@ -148,3 +148,13 @@ def test_a_move_date_only_adds_a_move_when_the_logger_was_somewhere_else(db):
 
     assert [m.fridge for m in repo.move_history(db, "TL-1")] == ["A", "B"]
     assert (days_in(db, "A"), days_in(db, "B")) == ([1, 2, 3], [4])
+
+
+def test_a_fridge_that_only_a_mistaken_move_created_disappears_with_it(db):
+    upload(db, 1)
+    repo.add_move(db, "TL-1", "Haifa", "Tpyo", day(5))
+    _, mistake = repo.move_history(db, "TL-1")
+
+    repo.delete_move(db, mistake.id)
+
+    assert list(fridges(db)) == ["A"]
