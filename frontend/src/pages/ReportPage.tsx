@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { getOverview, getReport } from '../api/client'
 import type { FridgeSummary, Report } from '../api/types'
-import IncidentList from '../components/IncidentList'
+import ReportIncidents from '../components/ReportIncidents'
 import { temperature, when } from '../format'
 
 export default function ReportPage() {
@@ -73,7 +73,7 @@ export default function ReportPage() {
               {f.covers ? (
                 <>
                   <p>Data from {when(f.covers.start)} to {when(f.covers.end)}.</p>
-                  <IncidentList incidents={f.incidents} unit={unit} />
+                  <ReportIncidents incidents={f.incidents} unit={unit} />
                 </>
               ) : (
                 <p>No data for these dates.</p>
